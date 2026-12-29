@@ -561,7 +561,11 @@ class ChatHandler(BaseHTTPRequestHandler):
             f"User question: {last_user}\n\n"
             + "\n\n".join(f"=== {a['source']} ===\n{a['text']}" for a in answers)
         )
-        synth, _ = get_completion([{"role": "user", "content": judge_text}], model="openai/gpt-oss-20b", reasoning_effort="low")
+        synth = None
+        if client is not None:
+            synth, _ = get_completion([{"role": "user", "content": judge_text}], model="openai/gpt-oss-20b", reasoning_effort="low")
+        if (not synth or not synth.get("reply")) and gemini_key:
+            synth, _ = get_completion([{"role": "user", "content": judge_text}], model="gemini-3.5-flash-lite", provider="gemini", provider_api_key=gemini_key)
         final_reply = (synth or {}).get("reply") or answers[0]["text"]
         used_sources = [a["source"] for a in answers]
         reasoning_log = f"Synthesized from {' + '.join(used_sources)}\n\n" + "\n\n".join(f"── {a['source']} ──\n{a['text']}" for a in answers)
