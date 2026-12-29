@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pulse Pro — AI Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M17.5 6L9 17.5h6l-1 8.5L23 14.5h-6l.5-8.5z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Cinematic Pulse Thunderbolt Opening Splash -->
+  <div class="pulse-intro" id="pulseIntro" aria-hidden="true">
+    <div class="intro-glow"></div>
+    <div class="intro-ring"></div>
+    <div class="intro-ring intro-ring-2"></div>
+    <div class="intro-center">
+      <div class="intro-bolt-wrap" id="introBoltWrap">
+        <svg class="intro-bolt-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="pulseIntroGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#34d399" />
+              <stop offset="52%" stop-color="#10b981" />
+              <stop offset="100%" stop-color="#06b6d4" />
+            </linearGradient>
+          </defs>
+          <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="url(#pulseIntroGrad)" />
+        </svg>
+      </div>
+      <div class="intro-brand" id="introBrand">
+        <span class="intro-wordmark">Pulse</span>
+        <span class="intro-sub">PRO · AI WORKSPACE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <!-- Full-Window Drag & Drop Overlay -->
+    <div class="drop-overlay" id="dropOverlay" hidden>
+      <div class="drop-card">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <strong>Drop images or files to attach</strong>
+        <span>Images auto-enable Qwen 3.8 Vision</span>
+      </div>
+    </div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history">
+      <div class="sidebar-header">
+        <button class="brand" id="brandBtn" type="button" title="New chat">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+              <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"></path>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Pulse</span>
+            <span class="brand-tag">Pro</span>
+          </span>
+        </button>
+        <button class="icon-btn sidebar-collapse-btn" id="closeSidebarBtn" type="button" aria-label="Close sidebar" title="Collapse sidebar (⌘B)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="new-chat-btn" id="newChatBtn" type="button">
+          <span class="new-chat-left">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>New chat</span>
+          </span>
+          <kbd class="kbd-hint">⌘K</kbd>
+        </button>
+
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search chats..."
+            autocomplete="off"
+            aria-label="Search conversations"
+          />
+        </div>
+      </div>
+
+      <nav class="history-list" id="historyList" aria-label="Conversations"></nav>
+
+      <div class="sidebar-footer">
+        <div class="model-status" id="statusCard" title="Active Groq backend status">
+          <span class="status-dot" id="statusDot"></span>
+          <div class="status-meta">
+            <span class="status-title" id="statusModel">gpt-oss-120b</span>
+            <span class="status-sub" id="statusText">Connecting…</span>
+          </div>
+        </div>
+        <div class="footer-btns">
+          <button class="footer-btn" id="themeToggleBtn" type="button" title="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="themeLabel">Light</span>
+          </button>
+          <button class="footer-btn" id="settingsBtn" type="button" title="Settings">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="openSidebarBtn" type="button" aria-label="Toggle sidebar" title="Toggle sidebar (⌘B)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+
+          <!-- Model Switcher Dropdown -->
+          <div class="dropdown-wrap">
+            <button class="model-pill" id="modelSelectorBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="Switch AI model">
+              <span class="model-pill-dot"></span>
+              <span class="model-pill-name" id="activeModelName">GPT OSS 120B</span>
+              <span class="model-pill-badge" id="activeModelBadge">Flagship</span>
+              <svg class="chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="dropdown-menu model-menu" id="modelMenu" role="listbox" hidden></div>
+          </div>
+
+          <button class="chat-title-btn" id="chatTitleBtn" type="button" title="Rename conversation" hidden>
+            <span id="chatTitleText">New chat</span>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button class="share-btn" id="shareBtn" type="button" title="Share &amp; let anyone access">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span class="share-label">Share</span>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button class="icon-btn" id="exportBtn" type="button" aria-label="Export or import" title="Export / Import" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+            <div class="dropdown-menu" id="exportMenu" role="menu" hidden>
+              <button class="dropdown-item" type="button" data-export="md" role="menuitem">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Export as Markdown</span>
+              </button>
+              <button class="dropdown-item" type="button" data-export="json" role="menuitem">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                <span>Export as JSON</span>
+              </button>
+              <button class="dropdown-item" type="button" data-export="copy" role="menuitem">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>Copy full thread</span>
+              </button>
+              <div class="menu-divider"></div>
+              <button class="dropdown-item" type="button" data-export="import" role="menuitem">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <span>Import JSON backup</span>
+              </button>
+            </div>
+          </div>
+
+          <input type="file" id="importInput" accept=".json,application/json" hidden />
+
+          <button class="icon-btn" id="topbarNewChatBtn" type="button" aria-label="New chat" title="New chat (⌘K)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Chat Viewport -->
+      <section class="chat-viewport" id="chatViewport" aria-live="polite">
+        <div class="chat-container">
+          <!-- Welcome / Empty State -->
+          <div class="welcome" id="welcomeScreen">
+            <button class="pulse-core-widget pulse-core-sm" id="welcomeCore" type="button" title="Click to talk with Pulse (interactive 3D logo)" aria-label="Pulse 3D interactive assistant logo">
+              <canvas class="core-wave-canvas" width="220" height="220"></canvas>
+              <div class="core-3d-tilt">
+                <div class="core-outer-glass">
+                  <div class="core-inner-glass">
+                    <div class="core-specular"></div>
+                    <svg class="core-bolt" viewBox="0 0 24 24" fill="none">
+                      <defs>
+                        <linearGradient id="coreBoltGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stop-color="#ffffff" />
+                          <stop offset="55%" stop-color="#e0f2fe" />
+                          <stop offset="100%" stop-color="#6ee7b7" />
+                        </linearGradient>
+                      </defs>
+                      <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="url(#coreBoltGrad)" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </button>
+            <h1 class="welcome-title">What can I help you build today?</h1>
+            <p class="welcome-subtitle">
+              Flagship reasoning, live Web Search, Code Execution, Vision, and Voice — all in one workspace.
+            </p>
+
+            <!-- Quick Persona Pills -->
+            <div class="persona-strip" id="personaStrip" role="group" aria-label="Assistant mode"></div>
+
+            <div class="starter-grid">
+              <button class="starter-card" type="button" data-prompt="Summarize the top 5 AI and technology announcements from the past week with key takeaways and sources." data-mode="web">
+                <span class="starter-icon starter-emerald">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>
+                </span>
+                <span class="starter-title">Live web briefing</span>
+                <span class="starter-desc">Latest AI &amp; tech updates grounded in web search</span>
+              </button>
+
+              <button class="starter-card" type="button" data-prompt="Design a clean, production-ready REST API architecture in Python with authentication, rate limiting, and pagination examples.">
+                <span class="starter-icon starter-sky">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                </span>
+                <span class="starter-title">Build production code</span>
+                <span class="starter-desc">Auth, rate limiting &amp; REST API architecture</span>
+              </button>
+
+              <button class="starter-card" type="button" data-prompt="Use Python code execution to calculate compound growth for $500/month over 15 years at 7%, 9%, and 11% annual returns and compare them in a table." data-mode="code">
+                <span class="starter-icon starter-violet">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><polyline points="8 11 11 14 8 17"></polyline><line x1="13" y1="17" x2="17" y2="17"></line></svg>
+                </span>
+                <span class="starter-title">Analyze with code</span>
+                <span class="starter-desc">Exact math &amp; data modeling via Code Interpreter</span>
+              </button>
+
+              <button class="starter-card" type="button" data-prompt="Explain quantum computing from first principles—starting with simple analogies and building up to qubits, superposition, and entanglement.">
+                <span class="starter-icon starter-amber">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"></path></svg>
+                </span>
+                <span class="starter-title">Deep reasoning</span>
+                <span class="starter-desc">Step-by-step mastery with GPT OSS 120B</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages Thread -->
+          <div class="messages" id="messagesList" role="log" aria-label="Chat messages"></div>
+        </div>
+      </section>
+
+      <!-- Scroll to bottom floating pill -->
+      <button class="scroll-bottom-btn" id="scrollBottomBtn" type="button" aria-label="Scroll to latest message" hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <polyline points="19 12 12 19 5 12"></polyline>
+        </svg>
+      </button>
+
+      <!-- Composer Area -->
+      <footer class="composer-region">
+        <div class="composer-wrap">
+          <div class="attachment-strip" id="attachmentStrip" hidden></div>
+
+          <form class="composer" id="composerForm">
+            <textarea
+              id="promptInput"
+              class="prompt-input"
+              placeholder="Ask anything, paste an image, or drop a file..."
+              rows="1"
+              aria-label="Type your message"
+            ></textarea>
+
+            <div class="composer-toolbar">
+              <div class="toolbar-left">
+                <input
+                  type="file"
+                  id="fileInput"
+                  accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,.txt,.md,.py,.js,.ts,.jsx,.tsx,.json,.csv,.html,.css,.sql,.yaml,.yml,.xml,.log,.sh,.java,.go,.rs"
+                  multiple
+                  hidden
+                />
+                <button class="tool-btn" id="attachBtn" type="button" title="Attach image, video, or code/text file">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                  </svg>
+                  <span class="tool-label">Attach</span>
+                </button>
+
+                <button class="tool-btn" id="cameraBtn" type="button" title="Take photo with camera (Vision)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span class="tool-label">Camera</span>
+                </button>
+
+                <button class="tool-btn" id="screenBtn" type="button" title="Capture screen or window (Vision)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
+                  </svg>
+                  <span class="tool-label">Screen</span>
+                </button>
+
+                <button class="tool-btn" id="videoStudioBtn" type="button" title="Create animated AI video (.webm/.mp4)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                  </svg>
+                  <span class="tool-label">Video</span>
+                </button>
+
+                <button class="tool-btn tool-toggle" id="webSearchToggleBtn" type="button" aria-pressed="true" title="Toggle live web search (Groq browser_search)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>
+                  </svg>
+                  <span class="tool-label">Web</span>
+                </button>
+
+                <button class="tool-btn tool-toggle" id="codeToggleBtn" type="button" aria-pressed="false" title="Toggle Code Interpreter (run Python on Groq servers)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="4 17 10 11 4 5"></polyline>
+                    <line x1="12" y1="19" x2="20" y2="19"></line>
+                  </svg>
+                  <span class="tool-label">Code</span>
+                </button>
+
+                <button class="tool-btn" id="modesBtn" type="button" title="Creative modes &amp; studio">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8 5.8 21.3l2.4-7.4L2 9.4h7.6z"></path>
+                  </svg>
+                  <span class="tool-label">Modes</span>
+                </button>
+
+                <select class="effort-select" id="effortSelect" aria-label="Reasoning effort" title="Reasoning depth">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Balanced</option>
+                  <option value="high">Deep</option>
+                </select>
+              </div>
+
+              <div class="toolbar-right">
+                <span class="token-counter" id="tokenCounter" title="Approximate prompt length"></span>
+
+                <button class="mic-btn" id="micBtn" type="button" aria-label="Voice dictation" title="Speak prompt">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                  </svg>
+                </button>
+
+                <button class="mic-btn voice-live-btn" id="voiceLiveBtn" type="button" aria-label="Live Voice Mode" title="Live voice conversation">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="10" x2="4" y2="14"></line>
+                    <line x1="8" y1="6" x2="8" y2="18"></line>
+                    <line x1="12" y1="3" x2="12" y2="21"></line>
+                    <line x1="16" y1="7" x2="16" y2="17"></line>
+                    <line x1="20" y1="10" x2="20" y2="14"></line>
+                  </svg>
+                </button>
+
+                <button class="send-btn" id="sendBtn" type="submit" aria-label="Send message" title="Send message" disabled>
+                  <svg class="send-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
+                  </svg>
+                  <svg class="stop-icon" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                    <rect x="5" y="5" width="14" height="14" rx="2.5"></rect>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <p class="disclaimer" id="disclaimerText">
+            Powered by Groq · <code id="disclaimerModel">openai/gpt-oss-120b</code> · Enter to send, Shift+Enter newline
+          </p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Share & Access Modal -->
+  <div class="modal-overlay" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="shareTitle">Share &amp; Access</h2>
+        <button class="icon-btn" id="closeShareBtn" type="button" aria-label="Close share dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="share-box">
+          <span class="share-box-label">This Mac</span>
+          <div class="copy-row">
+            <code id="localUrlText">http://127.0.0.1:8000</code>
+            <button class="btn-secondary btn-sm" type="button" data-copy-el="localUrlText">Copy</button>
+          </div>
+        </div>
+
+        <div class="share-box">
+          <span class="share-box-label">Anyone on Same Wi-Fi (Phone, Tablet, Laptop)</span>
+          <div class="copy-row">
+            <code id="lanUrlText">Detecting LAN address…</code>
+            <button class="btn-secondary btn-sm" type="button" data-copy-el="lanUrlText">Copy</button>
+          </div>
+          <p class="field-help">Open this link on any device connected to your Wi-Fi while Pulse Chat is running.</p>
+        </div>
+
+        <div class="share-box">
+          <span class="share-box-label">Anyone on the Internet (Public HTTPS Link)</span>
+          <ol class="deploy-steps">
+            <li>Upload the <code>groq-chatbot</code> folder to a <strong>private</strong> GitHub repo (first remove any hardcoded fallback API key and rotate it).</li>
+            <li>Create a web service on <strong>Render.com</strong> or <strong>Railway.app</strong> using the included <code>Dockerfile</code> / <code>render.yaml</code>.</li>
+            <li>Add <code>GROQ_API_KEY</code> as an environment variable and deploy — you'll get a shareable <code>https://</code> link for anyone.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="doneShareBtn" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="icon-btn" id="closeSettingsBtn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="personaSelect">Assistant persona</label>
+          <select id="personaSelect" class="field-input"></select>
+        </div>
+
+        <div class="field">
+          <label for="systemPromptInput">Custom system prompt <span class="field-opt">(optional)</span></label>
+          <textarea
+            id="systemPromptInput"
+            class="field-textarea"
+            rows="3"
+            placeholder="Override the persona instructions with your own..."
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <div class="range-head">
+            <label for="tempRange">Creativity (Temperature)</label>
+            <code id="tempValue">Default</code>
+          </div>
+          <input type="range" id="tempRange" class="field-range" min="-0.1" max="1.6" step="0.1" value="-0.1" />
+          <p class="field-help">Slide all the way left for model default, lower for factual precision, higher for creative ideas.</p>
+        </div>
+
+        <label class="toggle-row">
+          <div>
+            <span class="toggle-title">Smooth response reveal</span>
+            <span class="toggle-sub">Animate replies as they render in the thread</span>
+          </div>
+          <input type="checkbox" id="animateReplyToggle" class="toggle-checkbox" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <span class="toggle-title">Send on Enter</span>
+            <span class="toggle-sub">Turn off to use ⌘/Ctrl+Enter to send</span>
+          </div>
+          <input type="checkbox" id="enterToSendToggle" class="toggle-checkbox" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <label class="toggle-row">
+          <div>
+            <span class="toggle-title">Auto-switch to Vision on image</span>
+            <span class="toggle-sub">Automatically select Qwen 3.8 27B when attaching an image</span>
+          </div>
+          <input type="checkbox" id="autoVisionToggle" class="toggle-checkbox" checked />
+          <span class="toggle-switch" aria-hidden="true"></span>
+        </label>
+
+        <div class="field-divider"></div>
+
+        <div class="providers-section">
+          <div class="field">
+            <label>AI Providers <span class="field-opt">(optional BYO keys — unlock Claude, OpenAI, Gemini &amp; Astra/Custom)</span></label>
+            <p class="field-help">Groq models work immediately with zero setup. Keys below stay on your device and are only sent to your local server.</p>
+          </div>
+          <div class="field">
+            <label for="anthropicKeyInput">Anthropic API Key <span class="field-opt">(Claude Sonnet / Opus / Haiku)</span></label>
+            <input type="password" id="anthropicKeyInput" class="field-input" placeholder="sk-ant-..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="openaiKeyInput">OpenAI API Key <span class="field-opt">(GPT-4.1 / GPT-4o)</span></label>
+            <input type="password" id="openaiKeyInput" class="field-input" placeholder="sk-..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="geminiKeyInput">Google Gemini API Key <span class="field-opt">(Gemini 2.5 Pro / Flash)</span></label>
+            <input type="password" id="geminiKeyInput" class="field-input" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="customBaseUrlInput">Custom / OpenRouter / Astra Endpoint</label>
+            <input type="url" id="customBaseUrlInput" class="field-input" placeholder="https://openrouter.ai/api/v1" autocomplete="off" />
+          </div>
+          <div class="provider-grid">
+            <div class="field">
+              <label for="customModelInput">Custom Model ID</label>
+              <input type="text" id="customModelInput" class="field-input" placeholder="e.g. astra / anthropic/claude-sonnet-4" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="customKeyInput">Custom API Key</label>
+              <input type="password" id="customKeyInput" class="field-input" placeholder="sk-..." autocomplete="off" />
+            </div>
+          </div>
+        </div>
+
+        <div class="field-divider"></div>
+
+        <div class="danger-row">
+          <div>
+            <span class="toggle-title">Conversation data</span>
+            <span class="toggle-sub">Stored locally in this browser</span>
+          </div>
+          <div class="danger-actions">
+            <button class="btn-secondary" id="importBackupBtn" type="button">Import</button>
+            <button class="btn-secondary" id="exportAllBtn" type="button">Export all</button>
+            <button class="btn-danger" id="clearAllBtn" type="button">Clear all</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="saveSettingsBtn" type="button">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Modal -->
+  <div class="modal-overlay" id="renameModal" role="dialog" aria-modal="true" aria-labelledby="renameTitle" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="renameTitle">Rename chat</h2>
+        <button class="icon-btn" id="closeRenameBtn" type="button" aria-label="Close rename dialog">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <form id="renameForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="renameInput">Conversation title</label>
+            <input type="text" id="renameInput" class="field-input" maxlength="80" autocomplete="off" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" id="cancelRenameBtn" type="button">Cancel</button>
+          <button class="btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Confirm action</h2>
+        <button class="icon-btn" id="closeConfirmBtn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelConfirmBtn" type="button">Cancel</button>
+        <button class="btn-danger-solid" id="acceptConfirmBtn" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera Capture Modal -->
+  <div class="modal-overlay" id="cameraModal" role="dialog" aria-modal="true" aria-labelledby="cameraTitle" hidden>
+    <div class="modal modal-media">
+      <div class="modal-header">
+        <h2 id="cameraTitle">Camera Capture</h2>
+        <button class="icon-btn" id="closeCameraBtn" type="button" aria-label="Close camera">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body camera-body">
+        <div class="camera-stage" id="cameraStage">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <img id="cameraPreview" alt="Captured photo preview" hidden />
+          <div class="camera-error" id="cameraError" hidden></div>
+        </div>
+        <canvas id="cameraCanvas" hidden></canvas>
+      </div>
+      <div class="modal-footer camera-footer">
+        <button class="btn-secondary" id="flipCameraBtn" type="button">Flip</button>
+        <div class="camera-footer-right">
+          <button class="btn-secondary" id="retakeCameraBtn" type="button" hidden>Retake</button>
+          <button class="btn-primary" id="captureCameraBtn" type="button">Take Photo</button>
+          <button class="btn-primary" id="useCameraBtn" type="button" hidden>Attach &amp; Analyze</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Creative Modes Studio Modal -->
+  <div class="modal-overlay" id="modesModal" role="dialog" aria-modal="true" aria-labelledby="modesTitle" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="modesTitle">Creative Modes &amp; Studio</h2>
+        <button class="icon-btn" id="closeModesBtn" type="button" aria-label="Close modes">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="field-help" style="margin-top:-4px;">Choose a mode to automatically tune instructions, Web Search, Code Interpreter, or Vision.</p>
+        <div class="modes-grid" id="modesGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Canvas Preview Modal (HTML / SVG) -->
+  <div class="modal-overlay" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle" hidden>
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <h2 id="previewTitle">Live Canvas Preview</h2>
+        <div class="preview-header-actions">
+          <button class="btn-secondary btn-sm" id="downloadPreviewBtn" type="button">Download</button>
+          <button class="icon-btn" id="closePreviewBtn" type="button" aria-label="Close preview">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div class="preview-stage">
+        <iframe id="previewFrame" sandbox="allow-scripts" title="Live preview"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Voice Mode Overlay -->
+  <div class="voice-overlay" id="voiceOverlay" role="dialog" aria-modal="true" aria-label="Live voice conversation" hidden>
+    <button class="icon-btn voice-close-btn" id="closeVoiceBtn" type="button" aria-label="End voice mode">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+
+    <div class="voice-lang-bar" id="voiceLangBar" role="group" aria-label="Voice language">
+      <button class="voice-lang-pill" type="button" data-voice-lang="en-IN">English</button>
+      <button class="voice-lang-pill" type="button" data-voice-lang="hi-IN">हिन्दी · Hindi</button>
+      <button class="voice-lang-pill" type="button" data-voice-lang="te-IN">తెలుగు · Telugu</button>
+    </div>
+
+    <div class="voice-orb pulse-core-widget pulse-core-voice" id="voiceOrb" role="img" aria-label="Pulse 3D live voice logo">
+      <canvas class="core-wave-canvas" width="380" height="380"></canvas>
+      <div class="core-3d-tilt">
+        <div class="core-outer-glass">
+          <div class="core-inner-glass">
+            <div class="core-specular"></div>
+            <svg class="core-bolt" viewBox="0 0 24 24" fill="none">
+              <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="url(#coreBoltGrad)" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="voice-status" id="voiceStatus">Starting…</h2>
+    <p class="voice-transcript" id="voiceTranscript">Continuous hands-free conversation with Pulse AI</p>
+    <p class="voice-note" id="voiceNote" hidden></p>
+
+    <label class="voice-continuous-toggle">
+      <input type="checkbox" id="voiceContinuousToggle" checked />
+      <span>Continuous conversation (auto-listen after reply)</span>
+    </label>
+
+    <label class="voice-continuous-toggle">
+      <input type="checkbox" id="voiceInstantToggle" checked />
+      <span>Instant mode (1-sentence direct answer only · fastest)</span>
+    </label>
+
+    <div class="voice-controls">
+      <button class="voice-action-btn" id="voiceActionBtn" type="button">Pause</button>
+      <button class="voice-end-btn" id="voiceEndBtn" type="button">End</button>
+    </div>
+  </div>
+
+  <!-- AI Video Studio Modal -->
+  <div class="modal-overlay" id="videoStudioModal" role="dialog" aria-modal="true" aria-labelledby="videoStudioTitle" hidden>
+    <div class="modal modal-xl video-modal">
+      <div class="modal-header">
+        <h2 id="videoStudioTitle">Video Studio <span class="field-opt">(AI Storyboard → Downloadable Video)</span></h2>
+        <button class="icon-btn" id="closeVideoStudioBtn" type="button" aria-label="Close Video Studio">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="video-studio-layout">
+        <div class="video-controls-pane">
+          <div class="field">
+            <label for="videoPromptInput">Video topic / idea</label>
+            <textarea id="videoPromptInput" class="field-textarea" rows="2" placeholder="e.g., 30-second promo for fast AI language models"></textarea>
+          </div>
+          <div class="provider-grid">
+            <div class="field">
+              <label for="videoAspectSelect">Format</label>
+              <select id="videoAspectSelect" class="field-input">
+                <option value="16:9">16:9 Landscape (YouTube)</option>
+                <option value="9:16">9:16 Vertical (Reels / Shorts)</option>
+                <option value="1:1">1:1 Square (Feed)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="videoThemeSelect">Color Grade</label>
+              <select id="videoThemeSelect" class="field-input">
+                <option value="emerald">Cyber Emerald</option>
+                <option value="aurora">Violet Aurora</option>
+                <option value="sunset">Warm Sunset</option>
+                <option value="ocean">Deep Ocean</option>
+                <option value="midnight">Minimal Midnight</option>
+              </select>
+            </div>
+          </div>
+          <div class="provider-grid">
+            <div class="field">
+              <label for="videoArtStyleSelect">AI Art Direction</label>
+              <select id="videoArtStyleSelect" class="field-input">
+                <option value="cinema">Photorealistic Cinema</option>
+                <option value="3d">Stylized 3D Animation</option>
+                <option value="anime">Cyber Anime</option>
+                <option value="luxury">Luxury Commercial</option>
+                <option value="editorial">Editorial Minimal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="videoMotionSelect">Camera Motion</label>
+              <select id="videoMotionSelect" class="field-input">
+                <option value="drift">Cinema Slow Drift</option>
+                <option value="zoom">Dynamic Zoom Burst</option>
+                <option value="orbit">Parallax Orbit</option>
+                <option value="pan">Documentary Pan</option>
+              </select>
+            </div>
+          </div>
+          <label class="voice-continuous-toggle" style="color:var(--text-secondary);font-size:12.5px;">
+            <input type="checkbox" id="videoCinemaBarsToggle" checked />
+            <span>Cinema letterbox bars &amp; soft light leaks</span>
+          </label>
+          <button class="btn-primary" id="generateScenesBtn" type="button">✨ Generate 10s AI Video (with AI Images)</button>
+          <label class="voice-continuous-toggle" style="color:var(--text-secondary);font-size:12.5px;">
+            <input type="checkbox" id="videoAutoImagesToggle" checked />
+            <span>Auto-generate real AI image for every scene</span>
+          </label>
+
+          <div class="field">
+            <label>Scenes <span class="field-opt" id="videoDurationLabel">(editable)</span></label>
+            <div class="scene-list" id="sceneList"></div>
+          </div>
+          <p class="field-help">Generates real motion-graphics video right in your browser (Groq doesn't host Sora/Veo diffusion models). Upload any image as background per scene or globally below.</p>
+          <div class="video-bg-row">
+            <input type="file" id="videoBgInput" accept="image/png,image/jpeg,image/webp" hidden />
+            <button class="btn-secondary btn-sm" id="videoBgBtn" type="button">Upload Background Image</button>
+            <button class="btn-secondary btn-sm" id="videoBgClearBtn" type="button" hidden>Clear Image</button>
+          </div>
+        </div>
+
+        <div class="video-preview-pane">
+          <div class="video-canvas-wrap" id="videoCanvasWrap">
+            <canvas id="videoCanvas" width="960" height="540"></canvas>
+          </div>
+          <div class="video-render-status" id="videoRenderStatus">Ready — click Play Preview or Download Video</div>
+          <div class="video-action-bar">
+            <button class="btn-secondary" id="playVideoPreviewBtn" type="button">▶ Play Preview</button>
+            <button class="btn-primary" id="exportVideoBtn" type="button">⬇ Render &amp; Download Video</button>
+          </div>
+          <video id="videoOutputPlayer" controls hidden style="width:100%;max-height:190px;border-radius:10px;background:#000;"></video>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
