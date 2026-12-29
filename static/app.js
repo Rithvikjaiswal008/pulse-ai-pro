@@ -607,7 +607,10 @@
       if (onDone) onDone();
       return;
     }
-    window.speechSynthesis.cancel();
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.resume();
+    } catch {}
     voiceSpeechAborted = false;
     const chunks = splitIntoSpeechChunks(text);
     if (!chunks.length) {
@@ -633,6 +636,7 @@
       utter.rate = detectedLang === "te-IN" || detectedLang === "hi-IN" ? 0.96 : 1.0;
       utter.onend = () => speakNext();
       utter.onerror = () => speakNext();
+      try { window.speechSynthesis.resume(); } catch {}
       window.speechSynthesis.speak(utter);
     };
     speakNext();
@@ -2286,12 +2290,13 @@
     const chat = ensureActiveChat();
     const baseModelInfo = getModelInfo();
     const isInstant = Boolean(settings.voiceInstant);
-    // In Instant Voice mode, use the fastest Groq model (gpt-oss-20b) when using Groq for ultra-low latency
+    const isBaseFusion = baseModelInfo.provider === "fusion" || baseModelInfo.id === "__fusion__";
     const fastGroqModel = models.find((m) => m.id === "openai/gpt-oss-20b");
     const modelInfo =
-      isInstant && (baseModelInfo.provider || "groq") === "groq" && fastGroqModel
+      isInstant && ((baseModelInfo.provider || "groq") === "groq" || isBaseFusion) && fastGroqModel
         ? fastGroqModel
         : baseModelInfo;
+    const useFusionEndpoint = !isInstant && isBaseFusion;
     const meta = VOICE_LANG_META[langCode] || VOICE_LANG_META["en-IN"];
     if (!chat.messages.length) chat.title = makeTitle(promptText);
 
@@ -2345,22 +2350,31 @@
 
       const prov = modelInfo.provider || "groq";
       const auth = getProviderAuth(prov);
+      const pKeys = settings.providers || {};
       const effectiveModelId =
-        modelInfo.id === "__custom__" ? (settings.providers?.customModel || "").trim() : modelInfo.id;
+        modelInfo.id === "__custom__" ? (pKeys.customModel || "").trim() : modelInfo.id;
 
-      const reqBody = {
-        messages: apiMessages,
-        model: effectiveModelId,
-        provider: prov,
-        providerApiKey: auth.apiKey,
-        providerBaseUrl: auth.baseUrl,
-        webSearch: Boolean(assistantMsg.webSearch),
-      };
-      if (modelInfo.supportsReasoningEffort) {
+      const reqBody = useFusionEndpoint
+        ? {
+            messages: apiMessages,
+            webSearch: Boolean(assistantMsg.webSearch),
+            openaiKey: pKeys.openaiKey || "",
+            anthropicKey: pKeys.anthropicKey || "",
+            geminiKey: pKeys.geminiKey || "",
+          }
+        : {
+            messages: apiMessages,
+            model: effectiveModelId,
+            provider: prov,
+            providerApiKey: auth.apiKey,
+            providerBaseUrl: auth.baseUrl,
+            webSearch: Boolean(assistantMsg.webSearch),
+          };
+      if (!useFusionEndpoint && modelInfo.supportsReasoningEffort) {
         reqBody.reasoningEffort = isInstant ? "low" : settings.reasoningEffort;
       }
 
-      const res = await fetch("/api/chat", {
+      const res = await fetch(useFusionEndpoint ? "/api/fusion" : "/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(reqBody),
@@ -2676,9 +2690,37 @@
     return null;
   }
 
+  async function enhanceImagePrompt(rawPrompt) {
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "groq",
+          model: "openai/gpt-oss-20b",
+          reasoningEffort: "low",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Rewrite the user's image request into ONE vivid, detailed, photorealistic art-direction prompt (max 55 words) specifying subject, cinematic lighting, camera lens, depth of field, textures, composition, and rich colors. Include 'no text, no watermark'. Return ONLY the enhanced prompt.",
+            },
+            { role: "user", content: rawPrompt },
+          ],
+        }),
+      });
+      if (!res.ok) return rawPrompt;
+      const data = await res.json();
+      const enhanced = (data.reply || "").trim().replace(/^["']|["']$/g, "");
+      return enhanced.length > 10 ? enhanced : rawPrompt;
+    } catch {
+      return rawPrompt;
+    }
+  }
+
   async function generateChatImage(chat, assistantMsg, promptText) {
     isGenerating = true;
-    setStatus("busy", "Creating image…");
+    setStatus("busy", "Enhancing & creating image…");
     updateComposerUI();
     const startTime = performance.now();
     elapsedTimer = setInterval(() => {
@@ -2687,19 +2729,20 @@
     }, 100);
 
     try {
-      const imgData = await fetchAiImage(promptText, 768, 768);
+      const enhancedPrompt = await enhanceImagePrompt(promptText);
+      const imgData = await fetchAiImage(enhancedPrompt, 768, 768);
       if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
       assistantMsg.pending = false;
       assistantMsg.error = null;
-      assistantMsg.model = "flux-image";
+      assistantMsg.model = "ai-image";
       assistantMsg.generatedImage = imgData.dataUrl;
       assistantMsg.imagePrompt = promptText;
       assistantMsg.imageSize = `${imgData.width}×${imgData.height}`;
-      assistantMsg.content = `Generated from prompt: *${promptText}*`;
+      assistantMsg.content = `**Prompt:** ${promptText}\n*Art direction:* ${enhancedPrompt}`;
       assistantMsg.durationMs = performance.now() - startTime;
       chat.updatedAt = Date.now();
       isGenerating = false;
-      setStatus("ready", "Groq API · Connected");
+      setStatus("ready", "Connected");
       saveState();
       renderAll();
       scrollToBottom(true);
