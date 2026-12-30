@@ -302,6 +302,7 @@
     voiceLang: "en-IN",
     voiceContinuous: true,
     voiceInstant: true,
+    voiceAskMode: true,
     providers: {
       anthropicKey: "",
       openaiKey: "",
@@ -384,6 +385,7 @@
   const tokenCounter = $("#tokenCounter");
   const micBtn = $("#micBtn");
   const voiceLiveBtn = $("#voiceLiveBtn");
+  const voiceVideoLiveBtn = $("#voiceVideoLiveBtn");
   const sendBtn = $("#sendBtn");
   const disclaimerModel = $("#disclaimerModel");
   const toastStack = $("#toastStack");
@@ -458,6 +460,13 @@
   const voiceNote = $("#voiceNote");
   const voiceContinuousToggle = $("#voiceContinuousToggle");
   const voiceInstantToggle = $("#voiceInstantToggle");
+  const voiceAskModeToggle = $("#voiceAskModeToggle");
+  const voiceVideoWrap = $("#voiceVideoWrap");
+  const voiceVideoEl = $("#voiceVideoEl");
+  const voiceVisionModelPill = $("#voiceVisionModelPill");
+  const voiceFlipCamBtn = $("#voiceFlipCamBtn");
+  const voiceVideoToggleBtn = $("#voiceVideoToggleBtn");
+  const voiceAskNowBtn = $("#voiceAskNowBtn");
   const voiceActionBtn = $("#voiceActionBtn");
   const voiceEndBtn = $("#voiceEndBtn");
 
@@ -469,9 +478,15 @@
   let voicePaused = false;
   let voiceRecognition = null;
   let voiceRestartTimer = null;
+  let voiceCheckInTimer = null;
+  let voiceSilentCheckIns = 0;
+  let voiceVideoActive = false;
+  let voiceVideoStream = null;
+  let voiceVideoFacing = "user";
   let voiceSpeaking = false;
   let voiceSpeechAborted = false;
   let cachedVoices = [];
+  const voiceFrameCanvas = document.createElement("canvas");
 
   const VOICE_LANG_META = {
     "en-IN": {
@@ -561,10 +576,13 @@
     const active = VOICE_LANG_META[settings.voiceLang] ? settings.voiceLang : "en-IN";
     settings.voiceLang = active;
     voiceLangBar.querySelectorAll("[data-voice-lang]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.voiceLang === active);
+      const isActive = btn.dataset.voiceLang === active;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
     });
     if (voiceContinuousToggle) voiceContinuousToggle.checked = Boolean(settings.voiceContinuous);
     if (voiceInstantToggle) voiceInstantToggle.checked = Boolean(settings.voiceInstant);
+    if (voiceAskModeToggle) voiceAskModeToggle.checked = Boolean(settings.voiceAskMode);
   }
 
   function splitIntoSpeechChunks(text, maxLen = 190) {
@@ -2180,6 +2198,119 @@
       clearTimeout(voiceRestartTimer);
       voiceRestartTimer = null;
     }
+    if (voiceCheckInTimer) {
+      clearTimeout(voiceCheckInTimer);
+      voiceCheckInTimer = null;
+    }
+  }
+
+  function pickVoiceVisionModel() {
+    const current = getModelInfo();
+    if (current && current.supportsVision) return current;
+    return (
+      models.find((m) => m.id === "gemini-3.5-flash-lite") ||
+      models.find((m) => m.id === "qwen/qwen3.8-27b") ||
+      models.find((m) => m.id === "gemini-3.8-flash") ||
+      models.find((m) => m.supportsVision) ||
+      current
+    );
+  }
+
+  function captureLiveVoiceFrame(maxW = 640, quality = 0.72) {
+    if (!voiceVideoActive || !voiceVideoEl || voiceVideoEl.readyState < 2 || !voiceVideoEl.videoWidth) {
+      return null;
+    }
+    const scale = Math.min(1, maxW / voiceVideoEl.videoWidth);
+    const w = Math.max(1, Math.round(voiceVideoEl.videoWidth * scale));
+    const h = Math.max(1, Math.round(voiceVideoEl.videoHeight * scale));
+    voiceFrameCanvas.width = w;
+    voiceFrameCanvas.height = h;
+    const ctx = voiceFrameCanvas.getContext("2d");
+    ctx.drawImage(voiceVideoEl, 0, 0, w, h);
+    try {
+      return voiceFrameCanvas.toDataURL("image/jpeg", quality);
+    } catch {
+      return null;
+    }
+  }
+
+  function updateVoiceVideoUI() {
+    if (!voiceVideoWrap) return;
+    voiceVideoWrap.hidden = !voiceVideoActive;
+    voiceVideoWrap.classList.toggle("mirrored", voiceVideoFacing === "user");
+    voiceOverlay.classList.toggle("video-active", voiceVideoActive);
+    if (voiceVideoToggleBtn) {
+      voiceVideoToggleBtn.textContent = voiceVideoActive ? "Video Off" : "Video On";
+      voiceVideoToggleBtn.classList.toggle("active", voiceVideoActive);
+    }
+    if (voiceAskNowBtn) {
+      voiceAskNowBtn.hidden = !voiceVideoActive;
+    }
+    if (voiceVisionModelPill) {
+      const vm = pickVoiceVisionModel();
+      voiceVisionModelPill.textContent = vm?.shortName || "Vision AI";
+    }
+  }
+
+  function stopVoiceVideo() {
+    voiceVideoActive = false;
+    if (voiceVideoStream) {
+      voiceVideoStream.getTracks().forEach((t) => t.stop());
+      voiceVideoStream = null;
+    }
+    if (voiceVideoEl) voiceVideoEl.srcObject = null;
+    updateVoiceVideoUI();
+  }
+
+  async function startVoiceVideo() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast("Camera not supported here (use HTTPS or localhost).");
+      return false;
+    }
+    stopVoiceVideo();
+    try {
+      voiceVideoStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: voiceVideoFacing,
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+      });
+      voiceVideoEl.srcObject = voiceVideoStream;
+      await voiceVideoEl.play();
+      voiceVideoActive = true;
+      updateVoiceVideoUI();
+      return true;
+    } catch (err) {
+      voiceVideoActive = false;
+      updateVoiceVideoUI();
+      toast(
+        err?.name === "NotAllowedError"
+          ? "Camera permission blocked — allow camera access to turn on Live Video."
+          : `Camera error: ${err?.message || "unavailable"}`
+      );
+      return false;
+    }
+  }
+
+  function scheduleProactiveCheckIn() {
+    if (voiceCheckInTimer) {
+      clearTimeout(voiceCheckInTimer);
+      voiceCheckInTimer = null;
+    }
+    if (!voiceModeActive || voicePaused || !voiceVideoActive || !settings.voiceAskMode) return;
+    if (voiceSilentCheckIns >= 2) return; // Don't nag endlessly if user steps away
+    voiceCheckInTimer = setTimeout(() => {
+      if (!voiceModeActive || voicePaused || voiceSpeaking || !voiceVideoActive || !settings.voiceAskMode) return;
+      voiceSilentCheckIns++;
+      if (voiceRecognition) {
+        try { voiceRecognition.abort(); } catch {}
+        voiceRecognition = null;
+      }
+      const lang = VOICE_LANG_META[settings.voiceLang] ? settings.voiceLang : "en-IN";
+      sendVoicePrompt("", lang, { proactiveKind: "checkin" });
+    }, 15000);
   }
 
   function scheduleNextListen(delayMs = 350) {
@@ -2195,7 +2326,9 @@
   function stopVoiceMode() {
     voiceModeActive = false;
     voicePaused = false;
+    voiceSilentCheckIns = 0;
     clearVoiceTimer();
+    stopVoiceVideo();
     voiceSpeechAborted = true;
     voiceSpeaking = false;
     stopSpeech();
@@ -2236,8 +2369,13 @@
     voiceRecognition.onstart = () => {
       setVoiceState("listening", `Listening (${meta.label})…`, meta.listenPrompt);
       voiceActionBtn.textContent = "Pause";
+      scheduleProactiveCheckIn();
     };
     voiceRecognition.onresult = (event) => {
+      if (voiceCheckInTimer) {
+        clearTimeout(voiceCheckInTimer);
+        voiceCheckInTimer = null;
+      }
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const chunk = event.results[i][0].transcript;
@@ -2275,7 +2413,8 @@
         }
         return;
       }
-      setVoiceState("thinking", "Thinking…", prompt);
+      voiceSilentCheckIns = 0;
+      setVoiceState("thinking", voiceVideoActive ? "Seeing & Thinking…" : "Thinking…", prompt);
       voiceActionBtn.textContent = "Pause";
       await sendVoicePrompt(prompt, lang);
     };
@@ -2286,27 +2425,41 @@
     }
   }
 
-  async function sendVoicePrompt(promptText, langCode = settings.voiceLang || "en-IN") {
+  async function sendVoicePrompt(promptText, langCode = settings.voiceLang || "en-IN", opts = {}) {
+    const proactiveKind = opts.proactiveKind || null; // "greeting" | "checkin" | "asknow" | null
+    const isVideoTurn = Boolean(voiceVideoActive);
+    const liveFrameUrl = isVideoTurn ? captureLiveVoiceFrame() : null;
     const chat = ensureActiveChat();
     const baseModelInfo = getModelInfo();
     const isInstant = Boolean(settings.voiceInstant);
+    const askMode = Boolean(settings.voiceAskMode);
     const isBaseFusion = baseModelInfo.provider === "fusion" || baseModelInfo.id === "__fusion__";
     const fastGroqModel = models.find((m) => m.id === "openai/gpt-oss-20b");
-    const modelInfo =
-      isInstant && ((baseModelInfo.provider || "groq") === "groq" || isBaseFusion) && fastGroqModel
+    const modelInfo = liveFrameUrl
+      ? pickVoiceVisionModel()
+      : isInstant && ((baseModelInfo.provider || "groq") === "groq" || isBaseFusion) && fastGroqModel
         ? fastGroqModel
         : baseModelInfo;
-    const useFusionEndpoint = !isInstant && isBaseFusion;
+    const useFusionEndpoint = !liveFrameUrl && !isInstant && isBaseFusion;
     const meta = VOICE_LANG_META[langCode] || VOICE_LANG_META["en-IN"];
-    if (!chat.messages.length) chat.title = makeTitle(promptText);
+
+    const displayPrompt =
+      promptText ||
+      (proactiveKind === "greeting"
+        ? "[Live Video started — greet me and ask a question about what you see]"
+        : proactiveKind === "asknow"
+          ? "[Look at my live video right now and ask me a helpful question]"
+          : "[Live Video check-in — ask me a short follow-up question]");
+
+    if (!chat.messages.length) chat.title = makeTitle(displayPrompt);
 
     const userMsg = {
       id: uid(),
       role: "user",
-      rawText: promptText,
-      content: promptText,
+      rawText: displayPrompt,
+      content: displayPrompt,
       files: [],
-      images: [],
+      images: liveFrameUrl ? [liveFrameUrl] : [],
       createdAt: Date.now(),
     };
     const assistantMsg = {
@@ -2320,7 +2473,7 @@
       error: null,
       durationMs: null,
       feedback: null,
-      webSearch: Boolean(settings.webSearch && modelInfo.supportsTools),
+      webSearch: Boolean(!liveFrameUrl && settings.webSearch && modelInfo.supportsTools),
       codeInterpreter: false,
       createdAt: Date.now(),
     };
@@ -2332,10 +2485,23 @@
     try {
       const startTime = performance.now();
       const apiMessages = buildApiMessages(chat, chat.messages.length - 1);
-      const voiceRule = isInstant ? meta.instantInstruction : meta.replyInstruction;
-      if (isInstant) {
-        // Replace any verbose persona system prompt during instant voice mode so only the direct 1-sentence answer comes back
-        const filtered = apiMessages.filter((m) => m.role !== "system");
+
+      let voiceRule = isInstant ? meta.instantInstruction : meta.replyInstruction;
+      if (isVideoTurn) {
+        const langName = meta.label || "English";
+        if (proactiveKind === "greeting") {
+          voiceRule = `You are Pulse AI on a LIVE VIDEO call speaking directly to the user in ${langName}. Look at the attached live camera frame: warmly greet them in 1 short natural sentence (mention one genuine detail if visible, otherwise greet warmly) AND ask them one short engaging question to start the conversation. Plain spoken text only, no markdown.`;
+        } else if (proactiveKind === "checkin" || proactiveKind === "asknow") {
+          voiceRule = `You are Pulse AI on a LIVE VIDEO call speaking directly to the user in ${langName}. Look at the attached live camera frame right now and proactively ask ONE short, natural, friendly question or observation about what you see or how you can help. Max 22 words, plain spoken text only, no markdown.`;
+        } else if (askMode) {
+          voiceRule = `You are Pulse AI on a LIVE VIDEO call with the user. Speak in ${langName}. You can SEE the attached live camera frame. Answer clearly in 1 concise spoken sentence, then ask ONE short natural follow-up question to keep the live conversation flowing. Plain spoken text only, no markdown or bullets.`;
+        } else {
+          voiceRule = `You are Pulse AI on a LIVE VIDEO call with the user. Speak in ${langName}. Answer directly based on the live camera frame in ${isInstant ? "ONE short spoken sentence (max 22 words)" : "clear natural spoken sentences"}. Plain text only, no markdown.`;
+        }
+      }
+
+      const filtered = apiMessages.filter((m) => m.role !== "system");
+      if (isInstant || isVideoTurn) {
         filtered.unshift({ role: "system", content: voiceRule });
         apiMessages.length = 0;
         apiMessages.push(...filtered);
@@ -2346,6 +2512,26 @@
         };
       } else {
         apiMessages.unshift({ role: "system", content: voiceRule });
+      }
+
+      // Always attach the live camera JPEG frame directly on the last user message when using a Vision model
+      if (liveFrameUrl && apiMessages.length) {
+        for (let i = apiMessages.length - 1; i >= 0; i--) {
+          if (apiMessages[i].role === "user") {
+            const textPart =
+              typeof apiMessages[i].content === "string"
+                ? apiMessages[i].content
+                : displayPrompt;
+            apiMessages[i] = {
+              role: "user",
+              content: [
+                { type: "text", text: textPart },
+                { type: "image_url", image_url: { url: liveFrameUrl } },
+              ],
+            };
+            break;
+          }
+        }
       }
 
       const prov = modelInfo.provider || "groq";
@@ -2397,11 +2583,15 @@
         .replace(/\s+/g, " ")
         .trim();
 
-      if (isInstant) {
+      if (isInstant && !isVideoTurn) {
         // Hard safety guard: speak only the first crisp sentence if the model ever returns extra lines
         const firstLine = spokenText.split(/\n+/)[0].trim();
         const firstSent = firstLine.match(/^.+?[.!?।](?=\s|$)/);
         spokenText = (firstSent ? firstSent[0] : firstLine).trim();
+      } else if (isVideoTurn && isInstant) {
+        // Keep up to 2 crisp spoken sentences in Live Video mode so AI can answer AND ask a follow-up question
+        const sents = spokenText.match(/[^.!?।]+[.!?।]?/g) || [spokenText];
+        spokenText = sents.slice(0, 2).join(" ").trim();
       }
 
       speakChunksSequentially(spokenText, langCode, {
@@ -3256,15 +3446,89 @@
     toast(`Downloaded pulse-creation.${ext}`);
   });
 
-  // Live Voice Mode events
-  voiceLiveBtn.addEventListener("click", () => {
+  // Live Voice & Video Mode events
+  async function launchVoiceMode(withVideo = false) {
     voiceModeActive = true;
     voicePaused = false;
+    voiceSilentCheckIns = 0;
     voiceOverlay.hidden = false;
     renderVoiceLangBar();
     updateVoiceAvailabilityNote();
+    updateVoiceVideoUI();
+
+    if (withVideo) {
+      setVoiceState("thinking", "Starting camera…", "Get ready — Pulse will see you and speak first!");
+      const ok = await startVoiceVideo();
+      if (ok && settings.voiceAskMode) {
+        // Brief pause so camera auto-exposure settles before capturing first live frame
+        setTimeout(() => {
+          if (voiceModeActive && !voicePaused && voiceVideoActive) {
+            const lang = VOICE_LANG_META[settings.voiceLang] ? settings.voiceLang : "en-IN";
+            sendVoicePrompt("", lang, { proactiveKind: "greeting" });
+          }
+        }, 700);
+        return;
+      }
+    }
     startVoiceTurn();
-  });
+  }
+
+  voiceLiveBtn.addEventListener("click", () => launchVoiceMode(false));
+  if (voiceVideoLiveBtn) {
+    voiceVideoLiveBtn.addEventListener("click", () => launchVoiceMode(true));
+  }
+  if (voiceVideoToggleBtn) {
+    voiceVideoToggleBtn.addEventListener("click", async () => {
+      if (voiceVideoActive) {
+        stopVoiceVideo();
+        toast("Live Video OFF — voice-only active");
+      } else {
+        const ok = await startVoiceVideo();
+        if (ok) {
+          toast("Live Video ON — Pulse can see your camera!");
+          if (settings.voiceAskMode && !voiceSpeaking && !voicePaused) {
+            if (voiceRecognition) {
+              try { voiceRecognition.abort(); } catch {}
+              voiceRecognition = null;
+            }
+            const lang = VOICE_LANG_META[settings.voiceLang] ? settings.voiceLang : "en-IN";
+            sendVoicePrompt("", lang, { proactiveKind: "greeting" });
+          }
+        }
+      }
+    });
+  }
+  if (voiceFlipCamBtn) {
+    voiceFlipCamBtn.addEventListener("click", async () => {
+      voiceVideoFacing = voiceVideoFacing === "user" ? "environment" : "user";
+      if (voiceVideoActive) await startVoiceVideo();
+    });
+  }
+  if (voiceAskNowBtn) {
+    voiceAskNowBtn.addEventListener("click", () => {
+      if (!voiceModeActive || !voiceVideoActive) return;
+      voicePaused = false;
+      voiceSilentCheckIns = 0;
+      clearVoiceTimer();
+      voiceSpeechAborted = true;
+      voiceSpeaking = false;
+      stopSpeech();
+      if (voiceRecognition) {
+        try { voiceRecognition.abort(); } catch {}
+        voiceRecognition = null;
+      }
+      setVoiceState("thinking", "Looking at camera…", "Thinking of a question for you…");
+      const lang = VOICE_LANG_META[settings.voiceLang] ? settings.voiceLang : "en-IN";
+      sendVoicePrompt("", lang, { proactiveKind: "asknow" });
+    });
+  }
+  if (voiceAskModeToggle) {
+    voiceAskModeToggle.addEventListener("change", () => {
+      settings.voiceAskMode = voiceAskModeToggle.checked;
+      saveState();
+      toast(settings.voiceAskMode ? "AI asks & checks in live ON" : "AI waits for you to speak");
+    });
+  }
   voiceLangBar.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-voice-lang]");
     if (!btn) return;
