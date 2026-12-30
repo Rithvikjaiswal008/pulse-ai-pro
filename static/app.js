@@ -1399,10 +1399,13 @@
             <div class="assistant-body">
               <div class="assistant-header">
                 <span class="assistant-name">Pulse</span>
+                ${msg.provider ? `<span class="assistant-meta">${escapeHtml(msg.provider)}</span>` : ""}
                 ${shortModel ? `<span class="model-chip">${escapeHtml(shortModel)}</span>` : ""}
                 ${msg.webSearch && !msg.error ? `<span class="web-badge">Web</span>` : ""}
                 ${msg.codeInterpreter && !msg.error ? `<span class="code-badge">Code</span>` : ""}
+                ${msg.ttftMs != null ? `<span class="assistant-meta">TTFT ${Math.round(msg.ttftMs)}ms</span>` : ""}
                 ${msg.durationMs ? `<span class="assistant-meta">${formatDuration(msg.durationMs)}</span>` : ""}
+                ${msg.tps ? `<span class="assistant-meta">${msg.tps} tok/s</span>` : ""}
                 ${msg.usage?.totalTokens ? `<span class="assistant-meta">${msg.usage.totalTokens} tok</span>` : ""}
               </div>
               ${bodyHtml}
@@ -2773,6 +2776,87 @@
           };
       if (!isFusion && modelInfo.supportsReasoningEffort) bodyPayload.reasoningEffort = settings.reasoningEffort;
       if (!isFusion && settings.temperature >= 0) bodyPayload.temperature = settings.temperature;
+
+      // Pulse v2 real SSE token streaming with Smart Router & zero artificial typing delay!
+      if (window.PulseV2 && window.PulseV2.shouldUseStream(isFusion, Boolean(auth.apiKey))) {
+        let streamedReply = "";
+        let streamedReasoning = "";
+        let activeProv = prov;
+        let activeMod = effectiveModelId;
+        let finalDone = null;
+        let streamErr = null;
+        assistantMsg.content = "";
+        assistantMsg.pending = false;
+        assistantMsg.revealing = true;
+        renderMessages();
+        scrollToBottom(false);
+
+        const mdEl = () => document.getElementById(`md-${assistantMsg.id}`);
+        await window.PulseV2.streamChat({
+          messages: apiMessages,
+          mode: window.PulseV2.getMode(),
+          provider: prov,
+          model: effectiveModelId,
+          webSearch: Boolean(assistantMsg.webSearch),
+          codeInterpreter: Boolean(assistantMsg.codeInterpreter),
+          reasoningEffort: settings.reasoningEffort,
+          temperature: settings.temperature >= 0 ? settings.temperature : null,
+          signal: activeAbortController.signal,
+          onMeta: (m) => {
+            activeProv = m.provider || activeProv;
+            activeMod = m.model || activeMod;
+            assistantMsg.model = activeMod;
+            setStatus("busy", `${activeProv} · ${activeMod.split("/").pop()}…`);
+          },
+          onFallback: (fb) => {
+            toast(`Fallback: ${fb.fromModel.split("/").pop()} → ${fb.toModel.split("/").pop()} (${fb.status || "busy"})`);
+          },
+          onReasoning: (r) => {
+            streamedReasoning += r.text || "";
+            assistantMsg.reasoning = streamedReasoning;
+          },
+          onDelta: (d) => {
+            streamedReply += d.text || "";
+            assistantMsg.content = streamedReply;
+            const elNode = mdEl();
+            if (elNode) {
+              elNode.innerHTML = `${renderMarkdown(streamedReply)}<span class="cursor-blink" aria-hidden="true"></span>`;
+            }
+            scrollToBottom(false);
+          },
+          onDone: (d) => { finalDone = d; },
+          onError: (e) => { streamErr = e; },
+        });
+
+        clearInterval(elapsedTimer);
+        elapsedTimer = null;
+        activeAbortController = null;
+        assistantMsg.revealing = false;
+        if (streamErr && !streamedReply) {
+          throw new Error(streamErr.error || "Stream failed.");
+        }
+        if (finalDone) {
+          assistantMsg.content = finalDone.reply || streamedReply;
+          assistantMsg.model = finalDone.model || activeMod;
+          assistantMsg.provider = finalDone.provider || activeProv;
+          assistantMsg.reasoning = finalDone.reasoning || streamedReasoning || null;
+          assistantMsg.durationMs = finalDone.durationMs || (performance.now() - startTime);
+          assistantMsg.ttftMs = finalDone.ttftMs;
+          assistantMsg.tps = finalDone.tps;
+          assistantMsg.usage = finalDone.usage || null;
+          assistantMsg.webSearch = Boolean(finalDone.webSearch);
+          assistantMsg.codeInterpreter = Boolean(finalDone.codeInterpreter);
+        }
+        chat.updatedAt = Date.now();
+        isGenerating = false;
+        setStatus("ready", `${activeProv} · Connected`);
+        saveState();
+        renderMessages();
+        renderHistory();
+        updateComposerUI();
+        scrollToBottom(false);
+        return;
+      }
 
       const res = await fetch(isFusion ? "/api/fusion" : "/api/chat", {
         method: "POST",

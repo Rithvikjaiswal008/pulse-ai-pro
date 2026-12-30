@@ -1,0 +1,29 @@
+name: Pulse AI Pro CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Syntax check Python files
+        run: python3 -m py_compile app.py pulse_platform/*.py tests/*.py
+      - name: Run unit & mocked integration tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Secret hygiene scan
+        run: |
+          if grep -rnE "(gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,})" app.py pulse_platform static render.yaml .env.example; then
+            echo "ERROR: Potential hardcoded secret found!"
+            exit 1
+          fi
+          echo "OK: Zero hardcoded secrets found."

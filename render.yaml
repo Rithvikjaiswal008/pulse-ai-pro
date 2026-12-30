@@ -5,9 +5,33 @@ services:
     plan: free
     healthCheckPath: /api/health
     envVars:
+      - key: PULSE_ENV
+        value: production
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_ALLOW_TRIAL
+        value: "false"
+      - key: COHERE_API_KEY
+        sync: false
+      - key: COHERE_ALLOW_TRIAL
+        value: "false"
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: CEREBRAS_CREDITS_ACTIVE
+        value: "false"
+      - key: OLLAMA_ENABLED
+        value: "false"
+      - key: OLLAMA_BASE_URL
         sync: false
       - key: HOST
         value: 0.0.0.0
